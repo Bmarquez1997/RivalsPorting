@@ -81,8 +81,8 @@
                                                    IsEnabled="{Binding UEParse.FinishedLoading}" />
                         <sidebar:SidebarItemButton Text="Map" Icon="Map" Tag="{x:Type views:MapView}"
                                                    IsEnabled="false" />
-                        <sidebar:SidebarItemButton Text="Music" Icon="Music" Tag="{x:Type views:MusicView}"
-                                                   IsEnabled="false" />
+                        <!-- <sidebar:SidebarItemButton Text="Music" Icon="Music" Tag="{x:Type views:MusicView}" -->
+                        <!--                            IsEnabled="false" /> -->
 
                         <sidebar:SidebarItemSeparator />
 
