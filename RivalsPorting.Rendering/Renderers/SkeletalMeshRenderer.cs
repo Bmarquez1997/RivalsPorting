@@ -28,7 +28,7 @@ public class SkeletalMeshRenderer : MeshRenderer
     public SkeletalMeshRenderer(USkeletalMesh skeletalMesh, UAnimationAsset? animation = null, int lodLevel = 0)
         : base(new ShaderProgram("skinned", "shader"))
     {
-        using var convertedMesh = new SkeletalMeshDto(skeletalMesh);
+        using var convertedMesh = new SkeletalMeshDto(skeletalMesh, new ExportOptions());
         if (convertedMesh.LODs.Count == 0)
         {
             throw new RenderingXException("Failed to convert skeletal mesh.");

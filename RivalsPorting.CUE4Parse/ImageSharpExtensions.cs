@@ -1,3 +1,4 @@
+using CUE4Parse_Conversion.Options;
 using CUE4Parse_Conversion.Textures;
 using CUE4Parse.UE4.Assets.Exports.Texture;
 using SixLabors.ImageSharp;
@@ -17,17 +18,14 @@ public static class ImageSharpExtensions
                 throw new NotSupportedException("Virtual textures cannot be exported as .tga at this time.");
             }
 
-            var mip = texture.GetFirstMip();
-            if (mip is null) return null;
-
-            using var bitmap = texture.Decode(mip)?.ToSkBitmap();
+            using var bitmap = texture.Decode(new ExportOptions())?.ToSkBitmap();
             if (bitmap is null) return null;
 
             Image returnImage = bitmap.ColorType switch
             {
-                SKColorType.Rgba8888 => Image.LoadPixelData<Rgba32>(bitmap.GetPixelSpan(), mip.SizeX, mip.SizeY),
-                SKColorType.Bgra8888 => Image.LoadPixelData<Bgra32>(bitmap.GetPixelSpan(), mip.SizeX, mip.SizeY),
-                SKColorType.Rgb888x => Image.LoadPixelData<Rgb24>(bitmap.GetPixelSpan(), mip.SizeX, mip.SizeY)
+                SKColorType.Rgba8888 => Image.LoadPixelData<Rgba32>(bitmap.GetPixelSpan(), bitmap.Width, bitmap.Height),
+                SKColorType.Bgra8888 => Image.LoadPixelData<Bgra32>(bitmap.GetPixelSpan(), bitmap.Width, bitmap.Height),
+                SKColorType.Rgb888x => Image.LoadPixelData<Rgb24>(bitmap.GetPixelSpan(), bitmap.Width, bitmap.Height)
             };
 
             return returnImage.CloneAs<Rgba32>();

@@ -1,4 +1,5 @@
 using CUE4Parse_Conversion.Dto;
+using CUE4Parse_Conversion.Options;
 using CUE4Parse.UE4.Assets.Exports.Animation;
 using CUE4Parse.UE4.Assets.Exports.SkeletalMesh;
 using CUE4Parse.UE4.Objects.Core.Math;
@@ -21,7 +22,7 @@ public sealed class MasterSkeletonPose
 
     public static MasterSkeletonPose Create(USkeleton skeleton, USkeletalMesh? mesh = null)
     {
-        using var converted = new SkeletonDto(skeleton);
+        using var converted = new SkeletonDto(skeleton, new ExportOptions());
         var poseEvaluator = new SkeletalPoseEvaluator(converted.Bones, skeleton.ReferenceSkeleton.FinalRefBonePose);
         var socketMap = SkeletonSocketMap.FromSkeleton(skeleton, mesh);
         return new MasterSkeletonPose(poseEvaluator, socketMap);

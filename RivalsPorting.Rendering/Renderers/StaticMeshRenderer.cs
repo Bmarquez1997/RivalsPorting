@@ -21,7 +21,7 @@ public class StaticMeshRenderer : MeshRenderer
 
     public StaticMeshRenderer(UStaticMesh staticMesh, List<KeyValuePair<UBuildingTextureData, int>>? textureData = null, int lodLevel = 0) : base(new ShaderProgram("shader"))
     {
-        using var convertedMesh = new StaticMeshDto(staticMesh, EMeshQuality.All, ENaniteMeshFormat.NoNanite);
+        using var convertedMesh = new StaticMeshDto(staticMesh, new ExportOptions(meshQuality: EMeshQuality.All, naniteMeshFormat: ENaniteMeshFormat.NoNanite));
         if (convertedMesh.LODs.Count == 0)
         {
             throw new RenderingXException("Failed to convert static mesh.");

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using CUE4Parse_Conversion.Options;
 using CUE4Parse_Conversion.Textures;
 using CUE4Parse.UE4.Assets.Exports.Texture;
 using RivalsPorting.Rendering.Data.Textures;
@@ -16,7 +17,7 @@ public static class TextureCache
         if (_textures.TryGetValue(cacheKey, out var existingTexture))
             return existingTexture;
         
-        if (inputTexture.Decode() is not { } decodedTexture) return null;
+        if (inputTexture.Decode(new ExportOptions()) is not { } decodedTexture) return null;
         if (decodedTexture.ToSkBitmap() is not { } bitmap) return null;
         
         var texture = new Texture2D(bitmap.Width, bitmap.Height, bitmap.Bytes, internalFormat: bitmap.ColorType switch

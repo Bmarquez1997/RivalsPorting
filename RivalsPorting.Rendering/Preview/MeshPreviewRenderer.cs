@@ -30,13 +30,13 @@ public static class MeshPreviewRenderer
 
     private static SKBitmap? RenderStatic(UStaticMesh mesh)
     {
-        using var dto = new StaticMeshDto(mesh, EMeshQuality.Highest);
+        using var dto = new StaticMeshDto(mesh, new ExportOptions(meshQuality: EMeshQuality.Highest));
         return RenderDto(dto);
     }
 
     private static SKBitmap? RenderSkeletal(USkeletalMesh mesh)
     {
-        using var dto = new SkeletalMeshDto(mesh, EMeshQuality.Highest, exportMorphTarget: false);
+        using var dto = new SkeletalMeshDto(mesh, new ExportOptions(meshQuality: EMeshQuality.Highest, exportMorphTargets: false));
         return RenderDto(dto);
     }
 
