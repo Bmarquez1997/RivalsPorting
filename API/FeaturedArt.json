@@ -1,0 +1,28 @@
+﻿{
+  "entries": [
+    {
+      "title": "Spiderman vs Phoenix Forces",
+      "artistName": "Zaiko",
+      "socialUrl": "https://x.com/zk_render/status/2120799334211985517",
+      "imageUrl": "https://github.com/Bmarquez1997/RivalsPorting/raw/refs/heads/main/API/Art/ll_zaiko_ll-spiderman_vs_phoenix_forces.png"
+    },
+    {
+      "title": "The Hood",
+      "artistName": "dripingout",
+      "socialUrl": "https://discord.com/channels/1328044963384135700/1531783020804182016",
+      "imageUrl": "https://github.com/Bmarquez1997/RivalsPorting/raw/refs/heads/main/API/Art/dripingout-the_hood.png"
+    },
+    {
+      "title": "Unnamed",
+      "artistName": "R4V3N",
+      "socialUrl": "https://discord.com/channels/1328044963384135700/1516170639017382109",
+      "imageUrl": "https://github.com/Bmarquez1997/RivalsPorting/raw/refs/heads/main/API/Art/r4v3n-unnamed.png"
+    },
+    {
+      "title": "Zombie Dr. Strange",
+      "artistName": "glushei",
+      "socialUrl": "https://x.com/glushei",
+      "imageUrl": "https://github.com/Bmarquez1997/RivalsPorting/raw/refs/heads/main/API/Art/glushei-zombie_strange.png"
+    }
+  ]
+}

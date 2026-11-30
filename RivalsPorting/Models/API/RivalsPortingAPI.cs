@@ -17,10 +17,6 @@ public class RivalsPortingAPI(RestClient client) : APIBase(client)
     protected override string BaseURL => "https://api.fortniteporting.app/v2";
 
     // Content
-    public async Task<NewsResponse> News() => await ExecuteAsync<NewsResponse>("content/news");
-
-    public async Task<FeaturedArtResponse> FeaturedArt() => await ExecuteAsync<FeaturedArtResponse>("content/featured-art");
-    
     public async Task<BroadcastResponse> Broadcasts() => await ExecuteAsync<BroadcastResponse>("content/broadcasts");
 
     public async Task<GalleryResponse> Gallery() => await ExecuteAsync<GalleryResponse>("content/gallery");

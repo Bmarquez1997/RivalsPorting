@@ -13,8 +13,8 @@ public partial class NewsViewModel : ViewModelBase
 
     public override async Task OnViewOpened()
     {
-        var newsResponse = await Api.RivalsPorting.News();
-        News = [..newsResponse.Entries];
+        var newsResponse = await Api.Repository.GetNewsAsync();
+        News = [..(newsResponse?.Entries ?? [])];
     }
     
     public void OpenNews(NewsEntry news)

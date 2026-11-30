@@ -34,11 +34,11 @@ public partial class HomeViewModel(
     {
         TaskService.Run(async () =>
         {
-            var newsResponse = await _api.RivalsPorting.News();
-            News = [..newsResponse.Entries.OrderByDescending(entry => entry.Date)];
+            var newsResponse = await _api.Repository.GetNewsAsync();
+            News = [..(newsResponse?.Entries ?? []).OrderByDescending(entry => entry.Date)];
 
-            var featuredArtResponse = await _api.RivalsPorting.FeaturedArt();
-            var featured = featuredArtResponse.Entries.ToList();
+            var featuredArtResponse = await _api.Repository.GetFeaturedArtAsync();
+            var featured = (featuredArtResponse?.Entries ?? []).ToList();
             featured.Shuffle();
             FeaturedArt = [..featured];
 

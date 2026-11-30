@@ -1,0 +1,12 @@
+﻿{
+  "entries": [
+    {
+      "title": "Release v1.0.0",
+      "subtitle": "Rivals Porting 1.0.0 is finally here!",
+      "tag": "Update",
+      "description": "Rivals Porting has been updated to use Fortnite Porting v4 as the base, which brings with it loads of UI and performance enhancements.\n\nNew Assets tab categories:\n* Emotes\n* MVP Animations\n* Accessories\n* Moods\n* Sprays\n* Nameplates\n\nHero Assets Tab:\n* Separate Hero forms (Magik/Darkchild, Cloak/Dagger, etc) are now a style selection instead of separate hero entries\n* Lobby/Game model selection is now in the Assets tab instead of the Export settings\n* New \"Include Weapons\" selector to choose whether to export the hero's weapons at the same time\n\nAnimations:\n* Emotes/Animations will import any props included in the animation definition\n* \"Import Lobby Animation\" toggle in the Export settings is now functional\n\nBlender Plugin:\n* Supports Blender 4.2 up to latest (5.4 alpha)\n* Installed as a startup plugin, so it no longer needs manually enabled\n\nMisc:\n* Rivals Porting specific News and Featured Art endpoints\n* Dynamic Mappings API (props to SpaceDepot(https://github.com/SpaceDepot)) so no more waiting for me to manually update them!",
+      "imageUrl": "https://github.com/Bmarquez1997/RivalsPorting/raw/refs/heads/main/FortnitePorting/Assets/LogoRebrand.png",
+      "date": "2026-11-16T00:00:00Z"
+    }
+  ]
+}
