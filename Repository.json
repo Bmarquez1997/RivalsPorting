@@ -68,6 +68,11 @@
       "UploadTime": "04-24-2026",
       "ExecutableURL": "https://github.com/Bmarquez1997/RivalsPorting/releases/download/MR-0.4.4/RivalsPorting.exe",
       "Version": "v0.4.4-alpha"
+    },
+    {
+      "Version": "v1.0.0-alpha",
+      "ExecutableURL": "https://github.com/Bmarquez1997/RivalsPorting/releases/download/MR-1.0.0/RivalsPorting.exe",
+      "UploadTime": "12-01-2026"
     }
   ]
 }
