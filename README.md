@@ -1,15 +1,15 @@
 <div align="center">
 
 # RivalsPorting
-### The quickest and most efficient way to extract assets from Fortnite
+### The quickest and most efficient way to extract assets from Marvel Rivals
 
 #### Powered by [Avalonia UI](https://avaloniaui.net/) and [CUE4Parse](https://github.com/FabianFG/CUE4Parse)
 
 [![Discord](https://discord.com/api/guilds/866821077769781249/widget.png?style=shield)](https://discord.gg/DZ5YFXdBA6)
-[![Blender](https://img.shields.io/badge/Blender-5.0+-blue?logo=blender&logoColor=white&color=orange)](https://www.blender.org/download/)
+[![Blender](https://img.shields.io/badge/Blender-4.2+-blue?logo=blender&logoColor=white&color=orange)](https://www.blender.org/download/)
 [![Unreal](https://img.shields.io/badge/Unreal-5.8-blue?logo=unreal-engine&logoColor=white&color=white)](https://www.unrealengine.com/en-US/download)
-[![Release](https://img.shields.io/github/release/Bmarquez1997/RivalsPorting)]()
-[![Downloads](https://img.shields.io/github/downloads/Bmarquez1997/RivalsPorting/total?color=green)]()
+[![Release](https://img.shields.io/github/release/Bmarquez1997/RivalsPorting)](../../releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Bmarquez1997/RivalsPorting/total?color=green)](../../releases)
 
 <img alt="RivalsPorting" src=".github/cover.png" />
 
@@ -19,7 +19,7 @@
 
 ## Installation
 
-Download the latest release from [Releases](../../releases/latest), the [Discord Server](https://discord.gg/RivalsPorting), or the [Website](https://fortniteporting.app).
+Download the latest release from [Releases](../../releases/latest).
 
 > [!IMPORTANT]
 > RivalsPorting requires separate plugins to be installed for **Blender** and **Unreal Engine**. Plugin installation is managed directly within the app in the **Plugin** page.
