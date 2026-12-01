@@ -102,7 +102,7 @@ jobs:
           body: ${{ steps.release_notes.outputs.notes }}
           files: ./Release/RivalsPorting.exe
           draft: false
-          prerelease: true
+          prerelease: false
           generate_release_notes: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
