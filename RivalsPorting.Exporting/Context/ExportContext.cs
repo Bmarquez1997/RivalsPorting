@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using CUE4Parse_Conversion;
@@ -412,10 +413,20 @@ public partial class ExportContext
             if (identifierLength is < 0 or > 255)
                 return true;
 
-            reader.ReadBytes(identifierLength);
-
-            var version = (EUEFormatVersion) reader.ReadByte();
-            return version < EUEFormatVersion.LatestVersion;
+            var identifier = Encoding.UTF8.GetString(reader.ReadBytes(identifierLength)).TrimEnd('\0');
+            var extension = Path.GetExtension(path).ToLowerInvariant();
+            switch (extension)
+            {
+                case ".ueanim" when !identifier.Equals("UEANIM", StringComparison.Ordinal):
+                case ".uemodel" when !identifier.Equals("UEMODEL", StringComparison.Ordinal):
+                case ".uepose" when !identifier.Equals("UEPOSE", StringComparison.Ordinal):
+                    return true;
+                default:
+                {
+                    var version = (EUEFormatVersion) reader.ReadByte();
+                    return version < EUEFormatVersion.LatestVersion;
+                }
+            }
         }
         catch (Exception)
         {

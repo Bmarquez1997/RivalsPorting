@@ -1,4 +1,5 @@
 import os.path
+import bmesh
 import bpy
 import numpy as np
 from math import radians
@@ -13,6 +14,18 @@ from ...ueformat.options import UEModelOptions
 
 VERTEX_CRUNCH_NAME = "FPv4 Vertex Crunch"
 FULL_VERTEX_CRUNCH_NAME = "FPv4 Full Vertex Crunch"
+
+def _animation_prop_mesh_paths(data):
+    """Meshes listed on Animation.Props are imported by import_anim_data (emote-style), not the outfit loop."""
+    anim = data.get("Animation")
+    if not anim:
+        return set()
+    paths = set()
+    for prop in anim.get("Props") or []:
+        if mesh := prop.get("Mesh"):
+            if path := mesh.get("Path"):
+                paths.add(path)
+    return paths
 
 class MeshImportContext:
     def import_mesh_data(self, data):
@@ -47,51 +60,60 @@ class MeshImportContext:
             target_meshes = data.get("Meshes")
 
         self.meshes = target_meshes
+        self.mesh_indices = {id(mesh): index for index, mesh in enumerate(target_meshes)}
+        anim_prop_paths = _animation_prop_mesh_paths(data)
         for mesh in target_meshes:
+            if mesh.get("Path") in anim_prop_paths:
+                continue
             self.import_model(mesh, can_spawn_at_3d_cursor=True)
 
         self.import_light_data(data.get("Lights"))
                 
         if self.type in [EExportType.OUTFIT]:
             for imported_mesh in self.imported_meshes:
-                self.parent_deform_bones(imported_mesh["Skeleton"], ["dfrm_", "deform_"])
+                self.parent_deform_bones(imported_mesh["Skeleton"], ["dfrm_", "deform_", "rt_"])
                 self.parent_bones(imported_mesh["Skeleton"], extra_deform_mappings)
             
         if self.type in [EExportType.OUTFIT, EExportType.FALL_GUYS_OUTFIT] and self.options.get("MergeArmatures"):
-            master_skeleton = merge_parts(self.imported_meshes)
-            master_mesh = get_armature_mesh(master_skeleton)
-            # Update attribute to account for joined mesh
-            self.update_preskinned_bounds(master_mesh)
-            
-            for material, elements in self.partial_vertex_crunch_materials.items():
-                vertex_crunch_modifier = master_mesh.modifiers.new(VERTEX_CRUNCH_NAME, type="NODES")
-                vertex_crunch_modifier.node_group = bpy.data.node_groups.get(VERTEX_CRUNCH_NAME)
+            # Rivals: anim/tasty/crunch on the hero armature only. Do not join weapons, projectiles,
+            # or extra ShowBP meshes (merge_parts). Lobby/emote weapons use Animation.Props in anim_context.
+            master_skeleton = resolve_hero_armature(self.imported_meshes, pre_import_selected_armature)
+            if master_skeleton is None:
+                Log.warn("No hero armature found for outfit post-import (tasty/animation/crunch).")
+            else:
+                master_mesh = get_armature_mesh(master_skeleton)
+                if master_mesh is not None:
+                    self.update_preskinned_bounds(master_mesh)
 
-                set_geo_nodes_param(vertex_crunch_modifier, "Material", material, self.version_profile)
-                for name, value in elements.items():
-                    set_geo_nodes_param(vertex_crunch_modifier, name, value == 1, self.version_profile)
-                    
-            for material in self.full_vertex_crunch_materials:
-                vertex_crunch_modifier = master_mesh.modifiers.new(FULL_VERTEX_CRUNCH_NAME, type="NODES")
-                vertex_crunch_modifier.node_group = bpy.data.node_groups.get(FULL_VERTEX_CRUNCH_NAME)
-                set_geo_nodes_param(vertex_crunch_modifier, "Material", material, self.version_profile)
+                    for material, elements in self.partial_vertex_crunch_materials.items():
+                        vertex_crunch_modifier = master_mesh.modifiers.new(VERTEX_CRUNCH_NAME, type="NODES")
+                        vertex_crunch_modifier.node_group = bpy.data.node_groups.get(VERTEX_CRUNCH_NAME)
 
-            if self.add_toon_outline:
-                master_mesh.data.materials.append(bpy.data.materials.get("M_FP_Outline"))
+                        set_geo_nodes_param(vertex_crunch_modifier, "Material", material, self.version_profile)
+                        for name, value in elements.items():
+                            set_geo_nodes_param(vertex_crunch_modifier, name, value == 1, self.version_profile)
 
-                solidify = master_mesh.modifiers.new(name="Outline", type='SOLIDIFY')
-                solidify.thickness = 0.001
-                solidify.offset = 1
-                solidify.thickness_clamp = 5.0
-                solidify.use_rim = False
-                solidify.use_flip_normals = True
-                solidify.material_offset = len(master_mesh.data.materials) - 1
-                
-            if rig_type == ERigType.TASTY:
-                self.create_tasty_rig(master_skeleton, self.get_metadata("MasterSkeletalMesh"))
+                    for material in self.full_vertex_crunch_materials:
+                        vertex_crunch_modifier = master_mesh.modifiers.new(FULL_VERTEX_CRUNCH_NAME, type="NODES")
+                        vertex_crunch_modifier.node_group = bpy.data.node_groups.get(FULL_VERTEX_CRUNCH_NAME)
+                        set_geo_nodes_param(vertex_crunch_modifier, "Material", material, self.version_profile)
 
-            if anim_data := data.get("Animation"):
-                self.import_anim_data(anim_data, master_skeleton)
+                    if self.add_toon_outline:
+                        master_mesh.data.materials.append(bpy.data.materials.get("M_FP_Outline"))
+
+                        solidify = master_mesh.modifiers.new(name="Outline", type='SOLIDIFY')
+                        solidify.thickness = 0.001
+                        solidify.offset = 1
+                        solidify.thickness_clamp = 5.0
+                        solidify.use_rim = False
+                        solidify.use_flip_normals = True
+                        solidify.material_offset = len(master_mesh.data.materials) - 1
+
+                if rig_type == ERigType.TASTY:
+                    self.create_tasty_rig(master_skeleton)
+
+                if anim_data := data.get("Animation"):
+                    self.import_anim_data(anim_data, master_skeleton)
 
         if self.type in [EExportType.SIDEKICK]:
             master_mesh = self.imported_meshes[0]["Mesh"]
@@ -140,13 +162,13 @@ class MeshImportContext:
             
             self.collection.objects.link(empty_object)
             
-            for child in mesh.get("Children"):
+            for child in mesh.get("Children") or []:
                 self.import_model(child, parent=empty_object)
                 
             return
         
-        if self.type in [EExportType.PREFAB, EExportType.WORLD] and mesh in self.meshes:
-            Log.info(f"Importing Actor: {name} {self.meshes.index(mesh)} / {len(self.meshes)}")
+        if self.type in [EExportType.PREFAB, EExportType.WORLD] and (index := self.mesh_indices.get(id(mesh))) is not None:
+            Log.info(f"Importing Actor: {name} {index} / {len(self.meshes)}")
 
         mesh_name = path.split(".")[1]
         if self.type in [EExportType.PREFAB, EExportType.WORLD] and (existing_mesh_data := bpy.data.meshes.get(mesh_name + "_LOD0")):
@@ -164,11 +186,13 @@ class MeshImportContext:
             imported_mesh = get_armature_mesh(imported_object)
 
             if EPolygonType(self.options.get("PolygonType")) == EPolygonType.QUADS and imported_mesh is not None:
-                bpy.context.view_layer.objects.active = imported_mesh
-                bpy.ops.object.mode_set(mode='EDIT')
-                bpy.ops.mesh.tris_convert_to_quads(uvs=True)
-                bpy.ops.object.mode_set(mode='OBJECT')
-                bpy.context.view_layer.objects.active = imported_object
+                bm = bmesh.new()
+                bm.from_mesh(imported_mesh.data)
+                bmesh.ops.join_triangles(bm, faces=bm.faces[:], cmp_uvs=True,
+                                         angle_face_threshold=radians(40), angle_shape_threshold=radians(40))
+                bm.to_mesh(imported_mesh.data)
+                bm.free()
+                imported_mesh.data.update()
 
         if (override_vertex_colors := mesh.get("OverrideVertexColors")) and len(override_vertex_colors) > 0:
             imported_mesh.data = imported_mesh.data.copy()
@@ -247,25 +271,21 @@ class MeshImportContext:
 
         meta["TextureData"] = mesh.get("TextureData")
         
-        for material in mesh.get("Materials"):
+        for material in mesh.get("Materials") or []:
             index = material.get("Slot")
             if index >= len(imported_mesh.material_slots):
                 continue
 
             self.import_material(imported_mesh.material_slots[index], material, meta)
 
-        for override_material in mesh.get("OverrideMaterials"):
+        for override_material in mesh.get("OverrideMaterials") or []:
             index = override_material.get("Slot")
             if index >= len(imported_mesh.material_slots):
                 continue
 
-            overridden_material = imported_mesh.material_slots[index]
-            slots = where(imported_mesh.material_slots,
-                          lambda slot: slot.name == overridden_material.name)
-            for slot in slots:
-                self.import_material(slot, override_material, meta)
+            self.import_material(imported_mesh.material_slots[index], override_material, meta)
 
-        for variant_override_material in self.override_materials:
+        for variant_override_material in self.override_materials or []:
             material_name_to_swap = variant_override_material.get("MaterialNameToSwap")
             
             slots = where(imported_mesh.material_slots,
@@ -273,7 +293,7 @@ class MeshImportContext:
             for slot in slots:
                 self.import_material(slot, variant_override_material.get("Material"), meta)
                 
-        for texture_data in mesh.get("TextureData"):
+        for texture_data in mesh.get("TextureData") or []:
             if not (td_override_material := texture_data.get("OverrideMaterial")):
                 continue
                 
@@ -291,10 +311,10 @@ class MeshImportContext:
                 
         self.import_light_data(mesh.get("Lights"), imported_object)
 
-        for child in mesh.get("Children"):
+        for child in mesh.get("Children") or []:
             self.import_model(child, parent=imported_object)
             
-        instances = mesh.get("Instances")
+        instances = mesh.get("Instances") or []
         if len(instances) > 0:
             mesh_data = imported_mesh.data
 

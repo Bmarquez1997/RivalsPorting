@@ -20,7 +20,7 @@ public class BaseExport
         Context = new Context.ExportContext(metaData);
     }
     
-    public async Task WaitForExports()
+    public virtual async Task WaitForExports()
     {
         foreach (var task in Context.ExportTasks)
         {

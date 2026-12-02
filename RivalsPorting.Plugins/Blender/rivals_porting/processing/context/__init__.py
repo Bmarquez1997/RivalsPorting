@@ -14,7 +14,6 @@ class ImportContext(BaseImportContext, MeshImportContext, MaterialImportContext,
     
     def __init__(self, meta_data):
         BaseImportContext.__init__(self, meta_data)
-        MaterialImportContext.__init__(self)
 
 __all__ = [
     'ImportContext',

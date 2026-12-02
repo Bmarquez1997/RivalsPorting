@@ -22,7 +22,7 @@ BLENDER_42_PROFILE = BlenderExportProfile(
     uses_scene_sequence_editor=True,
     uses_legacy_sequence_api=True,
     uses_id_property_geo_nodes_inputs=True,
-    uses_legacy_materials=True,
+    uses_legacy_materials=False,
     uses_data_bone_hide=True,
 )
 

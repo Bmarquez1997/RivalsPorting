@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using CUE4Parse.GameTypes.FN.Assets.Exports;
 using CUE4Parse.UE4.Assets.Exports;
 using CUE4Parse.UE4.Assets.Exports.Animation;
@@ -743,5 +744,15 @@ public class MeshExport : BaseExport
 
         var variantMorphTargets = style.GetOrDefault("MorphTargets", Array.Empty<FStructFallback>());
         foreach (var morphTarget in variantMorphTargets) OverrideMorphTargets.AddIfNotNull(Context.OverrideMorphTargets(morphTarget));
+    }
+
+    /// <summary>
+    /// Lobby / embedded <see cref="Animation"/> runs on a nested <see cref="AnimExport"/> context; wait for those disk writes too.
+    /// </summary>
+    public override async Task WaitForExports()
+    {
+        await base.WaitForExports();
+        if (Animation is not null)
+            await Animation.WaitForExports();
     }
 }

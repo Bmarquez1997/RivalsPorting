@@ -11,7 +11,7 @@ public partial class ExportContext
         if (animSequence is null) return null;
         var exportSequence = new ExportAnimSection
         {
-            Path = Export(animSequence),
+            Path = Export(animSequence, synchronousExport: true),
             Name = animSequence.Name,
             Length = animSequence.SequenceLength,
             Time = time
@@ -29,7 +29,7 @@ public partial class ExportContext
 
         var exportSequence = new ExportAnimSection
         {
-            Path = Export(additiveSequence),
+            Path = Export(additiveSequence, synchronousExport: true),
             Name = additiveSequence.Name,
             Length = additiveSequence.SequenceLength,
             Time = time

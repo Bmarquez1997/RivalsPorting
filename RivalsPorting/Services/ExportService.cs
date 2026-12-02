@@ -22,6 +22,7 @@ using RivalsPorting.Exporting;
 using RivalsPorting.Exporting.Models;
 using RivalsPorting.Exporting.Models.Files;
 using RivalsPorting.Exporting.Models.Files.Meta;
+using RivalsPorting.Exporting.Providers;
 using RivalsPorting.Exporting.Styles;
 using RivalsPorting.Exporting.Types;
 using RivalsPorting.Extensions;
@@ -131,8 +132,9 @@ public class ExportService(
 
                 var exportStyles = ConvertStyles(baseStyles, metaData.Provider.Provider);
                 var exportType = asset.CreationData.ExportType;
+                var exportObject = ResolveExportObject(asset, exportStyles, metaData.Provider);
 
-                return CreateExportWithProgress(session, asset.CreationData.DisplayName, asset.CreationData.Object, exportType, exportStyles, metaData);
+                return CreateExportWithProgress(session, asset.CreationData.DisplayName, exportObject, exportType, exportStyles, metaData);
             }
 
             if (baseAssetInfo is CustomAssetInfo customAssetInfo)
@@ -289,6 +291,27 @@ public class ExportService(
                 navigation.App.Open<PluginView>();
                 navigation.Plugin.Open(exportLocation);
             });
+    }
+
+    /// <summary>
+    /// Rivals table-backed assets (emotes, sprays, MVP, etc.) often set <see cref="AssetItemCreationArgs.ObjectPath"/> only.
+    /// </summary>
+    private static UObject? ResolveExportObject(AssetItem assetItem, ExportStyleBase[] exportStyles, IExportAssetProvider provider)
+    {
+        foreach (var style in exportStyles)
+        {
+            if (style is ExportObjectStyle { StyleData: { } styleObject })
+                return styleObject;
+        }
+
+        if (assetItem.CreationData.Object is { } creationObject)
+            return creationObject;
+
+        if (assetItem.CreationData.ObjectPath is { } objectPath
+            && provider.Provider.TryLoadPackageObject(objectPath, out var loaded))
+            return loaded;
+
+        return null;
     }
 
     private static ExportStyleBase[] ConvertStyles(BaseStyleData[] styles, global::CUE4Parse.FileProvider.Vfs.AbstractVfsFileProvider provider)

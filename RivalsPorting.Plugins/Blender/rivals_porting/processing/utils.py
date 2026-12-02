@@ -119,6 +119,30 @@ def merge_parts(parts):
 
     return master_skeleton
 
+
+def resolve_hero_armature(parts, pre_selected=None):
+    """Hero body rig for anim/tasty/crunch — does not join costume parts or weapons."""
+    if pre_selected is not None:
+        bpy.context.view_layer.objects.active = pre_selected
+        pre_selected.select_set(True)
+        return pre_selected
+
+    if not parts:
+        return get_selected_armature()
+
+    body_part = first(parts, lambda p: p.get("Type") == EFortCustomPartType.BODY)
+    if body_part is None:
+        body_part = parts[0]
+
+    skeleton = body_part.get("Skeleton")
+    if skeleton is None:
+        return get_selected_armature()
+
+    bpy.context.view_layer.objects.active = skeleton
+    skeleton.select_set(True)
+    return skeleton
+
+
 def create_or_get_collection(name):
     fixed_name = name[:63]
     if existing_collection := bpy.data.collections.get(fixed_name):
