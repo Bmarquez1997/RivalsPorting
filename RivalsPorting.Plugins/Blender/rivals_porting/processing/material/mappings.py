@@ -238,8 +238,10 @@ default_mappings = MappingCollection(
 hero_mappings = MappingCollection(
     textures=[
         SlotMapping("BaseColor"),
+        SlotMapping("DiffuseTex", "BaseColor"),
         SlotMapping("ORM"),
         SlotMapping("Normal"),
+        SlotMapping("NormalMap", "Normal"),
         SlotMapping("SpecularTexture"),
         SlotMapping("Emissive"),
         SlotMapping("OpacityMask")

@@ -122,8 +122,13 @@ class MaterialImportContext:
             
             return node_links[0].from_node
 
-        unused_parameter_height = 0
         ignore_textures = {n.casefold() for n in texture_ignore_names}
+
+        used_textures = set()
+        used_scalars = set()
+        used_vectors = set()
+        used_component_masks = set()
+        used_switches = set()
 
         def mapping_lookup(mapping_list, name):
             key = name.casefold()
@@ -133,7 +138,7 @@ class MaterialImportContext:
             return None
 
         # parameter handlers
-        def texture_param(data, target_mappings, target_node=shader_node, add_unused_params=False, mapped_lookup=None):
+        def texture_param(data, target_mappings, target_node=shader_node, mapped_lookup=None):
             node = None
             try:
                 name = data.get("Name")
@@ -145,9 +150,6 @@ class MaterialImportContext:
                 mappings = (mapped_lookup.get(name.casefold()) if mapped_lookup is not None
                             else mapping_lookup(target_mappings.textures, name))
 
-                # Unmapped / ignored textures: never build nodes or load images.
-                # Creating hundreds of empty TexImage nodes per hero material was
-                # expensive and blew up Blender's depsgraph after import.
                 if mappings is None or texture_name.casefold() in ignore_textures:
                     return
 
@@ -175,6 +177,8 @@ class MaterialImportContext:
                     uv.location = node.location.x - 250, node.location.y
                     uv.uv_map = mappings.coords
                     links.new(uv.outputs[0], node.inputs[0])
+
+                used_textures.add(name.casefold())
             except KeyError:
                 if node is not None:
                     nodes.remove(node)
@@ -182,7 +186,7 @@ class MaterialImportContext:
             except Exception:
                 traceback.print_exc()
 
-        def scalar_param(data, target_mappings, target_node=shader_node, add_unused_params=False, mapped_lookup=None):
+        def scalar_param(data, target_mappings, target_node=shader_node, mapped_lookup=None):
             try:
                 name = data.get("Name")
                 value = data.get("Value")
@@ -190,14 +194,6 @@ class MaterialImportContext:
                 mappings = (mapped_lookup.get(name.casefold()) if mapped_lookup is not None
                             else mapping_lookup(target_mappings.scalars, name))
                 if mappings is None:
-                    if add_unused_params:
-                        nonlocal unused_parameter_height
-                        node = nodes.new(type="ShaderNodeValue")
-                        node.outputs[0].default_value = value
-                        node.label = name
-                        node.width = 250
-                        node.location = 400, unused_parameter_height
-                        unused_parameter_height -= 100
                     return
 
                 value = mappings.value_func(value) if mappings.value_func else value
@@ -213,12 +209,14 @@ class MaterialImportContext:
                     
                 if mappings.switch_slot:
                     target_node.inputs[mappings.switch_slot].default_value = 1 if value else 0
+
+                used_scalars.add(name.casefold())
             except KeyError as e:
                 pass
             except Exception:
                 traceback.print_exc()
 
-        def vector_param(data, target_mappings, target_node=shader_node, add_unused_params=False, mapped_lookup=None):
+        def vector_param(data, target_mappings, target_node=shader_node, mapped_lookup=None):
             try:
                 name = data.get("Name")
                 value = data.get("Value")
@@ -226,14 +224,6 @@ class MaterialImportContext:
                 mappings = (mapped_lookup.get(name.casefold()) if mapped_lookup is not None
                             else mapping_lookup(target_mappings.vectors, name))
                 if mappings is None:
-                    if add_unused_params:
-                        nonlocal unused_parameter_height
-                        node = nodes.new(type="ShaderNodeRGB")
-                        node.outputs[0].default_value = (value["R"], value["G"], value["B"], value["A"])
-                        node.label = name
-                        node.width = 250
-                        node.location = 400, unused_parameter_height
-                        unused_parameter_height -= 200
                     return
 
                 value = mappings.value_func(value) if mappings.value_func else value
@@ -242,12 +232,14 @@ class MaterialImportContext:
                     target_node.inputs[mappings.alpha_slot].default_value = value["A"]
                 if mappings.switch_slot:
                     target_node.inputs[mappings.switch_slot].default_value = 1 if value else 0
+
+                used_vectors.add(name.casefold())
             except KeyError:
                 pass
             except Exception:
                 traceback.print_exc()
 
-        def component_mask_param(data, target_mappings, target_node=shader_node, add_unused_params=False, mapped_lookup=None):
+        def component_mask_param(data, target_mappings, target_node=shader_node, mapped_lookup=None):
             try:
                 name = data.get("Name")
                 value = data.get("Value")
@@ -255,24 +247,18 @@ class MaterialImportContext:
                 mappings = (mapped_lookup.get(name.casefold()) if mapped_lookup is not None
                             else mapping_lookup(target_mappings.component_masks, name))
                 if mappings is None:
-                    if add_unused_params:
-                        nonlocal unused_parameter_height
-                        node = nodes.new(type="ShaderNodeRGB")
-                        node.outputs[0].default_value = (value["R"], value["G"], value["B"], value["A"])
-                        node.label = name
-                        node.width = 250
-                        node.location = 400, unused_parameter_height
-                        unused_parameter_height -= 200
                     return
 
                 value = mappings.value_func(value) if mappings.value_func else value
                 target_node.inputs[mappings.slot].default_value = (value["R"], value["G"], value["B"], value["A"])
+
+                used_component_masks.add(name.casefold())
             except KeyError:
                 pass
             except Exception:
                 traceback.print_exc()
 
-        def switch_param(data, target_mappings, target_node=shader_node, add_unused_params=False, mapped_lookup=None):
+        def switch_param(data, target_mappings, target_node=shader_node, mapped_lookup=None):
             try:
                 name = data.get("Name")
                 value = data.get("Value")
@@ -280,15 +266,6 @@ class MaterialImportContext:
                 mappings = (mapped_lookup.get(name.casefold()) if mapped_lookup is not None
                             else mapping_lookup(target_mappings.switches, name))
                 if mappings is None:
-                    if add_unused_params:
-                        nonlocal unused_parameter_height
-                        node = nodes.new("ShaderNodeGroup")
-                        node.node_tree = bpy.data.node_groups.get("FP Switch")
-                        node.inputs[0].default_value = 1 if value else 0
-                        node.label = name
-                        node.width = 250
-                        node.location = 400, unused_parameter_height
-                        unused_parameter_height -= 125
                     return
 
                 value = mappings.value_func(value) if mappings.value_func else value
@@ -298,12 +275,14 @@ class MaterialImportContext:
                         target_socket.default_value = 1 if value else 0
                     case "BOOL":
                         target_socket.default_value = value
+
+                used_switches.add(name.casefold())
             except KeyError:
                 pass
             except Exception:
                 traceback.print_exc()
 
-        def setup_params(mappings, target_node, add_unused_params=False):
+        def setup_params(mappings, target_node):
             tex_lookup = {m.name.casefold(): m for m in mappings.textures}
             scalar_lookup = {m.name.casefold(): m for m in mappings.scalars}
             vector_lookup = {m.name.casefold(): m for m in mappings.vectors}
@@ -311,19 +290,106 @@ class MaterialImportContext:
             switch_lookup = {m.name.casefold(): m for m in mappings.switches}
 
             for texture in textures:
-                texture_param(texture, mappings, target_node, add_unused_params, tex_lookup)
+                texture_param(texture, mappings, target_node, tex_lookup)
 
             for scalar in scalars:
-                scalar_param(scalar, mappings, target_node, add_unused_params, scalar_lookup)
+                scalar_param(scalar, mappings, target_node, scalar_lookup)
 
             for vector in vectors:
-                vector_param(vector, mappings, target_node, add_unused_params, vector_lookup)
+                vector_param(vector, mappings, target_node, vector_lookup)
 
             for component_mask in component_masks:
-                component_mask_param(component_mask, mappings, target_node, add_unused_params, mask_lookup)
+                component_mask_param(component_mask, mappings, target_node, mask_lookup)
 
             for switch in switches:
-                switch_param(switch, mappings, target_node, add_unused_params, switch_lookup)
+                switch_param(switch, mappings, target_node, switch_lookup)
+
+        def add_unused_params():
+            col_spacing = 400
+
+            def place_unused_nodes(items, used_set, create_node, x, y_step, label):
+                unused = [item for item in (items or []) if item.get("Name").casefold() not in used_set]
+                if not unused:
+                    return False
+
+                frame = nodes.new("NodeFrame")
+                frame.label = label
+                y = 0
+                for item in unused:
+                    node = create_node(item, item.get("Name"))
+                    if node is not None:
+                        node.location = x, y
+                        node.parent = frame
+                        y -= y_step
+                return True
+
+            def make_texture(item, name):
+                try:
+                    path = get_texture_path(item)
+                    if not path:
+                        return None
+                    texture_name = path.split(".")[1]
+                    if texture_name.casefold() in ignore_textures:
+                        return None
+                    node = nodes.new(type="ShaderNodeTexImage")
+                    node.image = self.import_image(path)
+                    if node.image is None:
+                        nodes.remove(node)
+                        return None
+                    node.image.alpha_mode = 'CHANNEL_PACKED'
+                    node.image.colorspace_settings.name = "sRGB" if get_texture_srgb(item) else "Non-Color"
+                    node.interpolation = "Smart"
+                    node.label = name
+                    node.width = 250
+                    node.hide = True
+                    return node
+                except Exception:
+                    traceback.print_exc()
+                    return None
+
+            def make_scalar(item, name):
+                node = nodes.new(type="ShaderNodeValue")
+                node.outputs[0].default_value = item.get("Value")
+                node.label = name
+                node.width = 250
+                return node
+
+            def make_vector(item, name):
+                value = item.get("Value")
+                node = nodes.new(type="ShaderNodeRGB")
+                node.outputs[0].default_value = (value["R"], value["G"], value["B"], value["A"])
+                node.label = name
+                node.width = 250
+                return node
+
+            def make_component_mask(item, name):
+                value = item.get("Value")
+                node = nodes.new(type="ShaderNodeRGB")
+                node.outputs[0].default_value = (value["R"], value["G"], value["B"], value["A"])
+                node.label = name
+                node.width = 250
+                return node
+
+            def make_switch(item, name):
+                node = nodes.new("ShaderNodeGroup")
+                node.node_tree = bpy.data.node_groups.get("FP Switch")
+                node.inputs[0].default_value = 1 if item.get("Value") else 0
+                node.label = name
+                node.width = 250
+                return node
+
+            param_groups = [
+                (textures, used_textures, make_texture, 50, "Unused Textures"),
+                (scalars, used_scalars, make_scalar, 100, "Unused Scalars"),
+                (vectors, used_vectors, make_vector, 175, "Unused Vectors"),
+                (component_masks, used_component_masks, make_component_mask, 175, "Unused Component Masks"),
+                (switches, used_switches, make_switch, 125, "Unused Switches"),
+            ]
+
+            x = 500
+            for items, used_set, create_node, y_step, label in param_groups:
+                if place_unused_nodes(items, used_set, create_node, x, y_step, label):
+                    x += col_spacing
 
         def move_texture_node(target_node, slot_name):
             if texture_node := get_node(shader_node, slot_name):
@@ -399,7 +465,7 @@ class MaterialImportContext:
         # TODO: Common_Cape, Symbiote (1035)
         # Cloak, Punisher
 
-        setup_params(socket_mappings, shader_node, True)
+        setup_params(socket_mappings, shader_node)
 
         links.new(shader_node.outputs[0], output_node.inputs[0])
 
@@ -409,6 +475,7 @@ class MaterialImportContext:
         # post parameter handling
         
         if any(vertex_crunch_names, lambda x: x.lower() in material_name.lower()) or get_param(scalars, "HT_CrunchVerts") == 1 or any(toon_outline_names, lambda x: x in material_name):
+            add_unused_params()
             self.full_vertex_crunch_materials.append(material)
             return
 
@@ -437,7 +504,7 @@ class MaterialImportContext:
                 pre_eye_node = nodes.new(type="ShaderNodeGroup")
                 pre_eye_node.node_tree = bpy.data.node_groups.get("MR Pre Eye")
                 pre_eye_node.location = -600, -100
-                setup_params(pre_eye_mappings, pre_eye_node, False)
+                setup_params(pre_eye_mappings, pre_eye_node)
 
                 if node := get_node(shader_node, "ScleraBaseColor"):
                     links.new(pre_eye_node.outputs["Sclera UV"], node.inputs[0])
@@ -469,7 +536,7 @@ class MaterialImportContext:
                 pre_eye_glass_node = nodes.new(type="ShaderNodeGroup")
                 pre_eye_glass_node.node_tree = bpy.data.node_groups.get("MR Pre Eye Glass")
                 pre_eye_glass_node.location = -500, -75
-                setup_params(pre_eye_glass_mappings, pre_eye_glass_node, False)
+                setup_params(pre_eye_glass_mappings, pre_eye_glass_node)
 
                 if node := get_node(shader_node, "HighlightMask"):
                     links.new(pre_eye_glass_node.outputs["Highlight UV"], node.inputs[0])
@@ -491,7 +558,7 @@ class MaterialImportContext:
                     dye_node = nodes.new(type="ShaderNodeGroup")
                     dye_node.node_tree = bpy.data.node_groups.get("MR ColorID Dye")
                     dye_node.location = -500, -75
-                    setup_params(dye_mat_mappings, dye_node, False)
+                    setup_params(dye_mat_mappings, dye_node)
                     
                     move_texture_node(dye_node, "BaseColor")
                     
@@ -501,6 +568,8 @@ class MaterialImportContext:
             case "FP Layer":
                 if diffuse_node := get_node(shader_node, "BaseColor"):
                     nodes.active = diffuse_node
+
+        add_unused_params()
 
     def import_material_standalone(self, data):
         is_object_import = EMaterialImportMethod.OBJECT == EMaterialImportMethod(self.options.get("MaterialImportMethod"))
